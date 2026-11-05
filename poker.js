@@ -31,7 +31,7 @@ function omahaHigh(hole,board){let b=null;for(const h of combos(hole,2))for(cons
 function lowKey5(cs){const rs=cs.map(c=>c.r===14?1:c.r);const cnt={};rs.forEach(r=>cnt[r]=(cnt[r]||0)+1);
   const g=Object.entries(cnt).map(([r,n])=>[+n,+r]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
   const cat=g.length===5?0:g[0][0]===2&&g.length===4?1:g[0][0]===2?2:g.length===3?3:g[0][0]===3?4:5;return[cat,...g.map(x=>x[1])]}
-function lowName(k){return k[0]?'(paired) '+k.slice(1).join('-'):k.slice(1).map(r=>r===1?'A':rn(r)).join('-')+' low'}
+function lowName(k){const f=r=>r===1?'A':rn(r);return k[0]?'(paired) '+k.slice(1).map(f).join('-'):k.slice(1).map(r=>r===1?'A':rn(r)).join('-')+' low'}
 function low8(cs){const k=lowKey5(cs);return k[0]===0&&k[1]<=8?k:null}
 function omahaLow(hole,board){let b=null;for(const h of combos(hole,2))for(const bd of combos(board,3)){const c=[...h,...bd],k=low8(c);if(k&&(!b||cmp(k,b.key)<0))b={key:k,cards:c,name:lowName(k)}}return b}
 function bestLow(cards,need8){let b=null;for(const c of combos(cards,5)){const k=need8?low8(c):lowKey5(c);if(k&&(!b||cmp(k,b.key)<0))b={key:k,cards:c,name:lowName(k)}}return b}

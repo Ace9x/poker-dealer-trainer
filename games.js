@@ -50,7 +50,7 @@ draw5:{name:"5-Card Draw",short:"Draw",kind:'draw',hole:5,board:false,bet:'NL',d
  quiz:[["How many draws in 5-card draw?",["1","2","3","0"],0,"One draw."]]},
 short:{name:"Short Deck (6+)",short:"6+",kind:'short',hole:2,board:true,bet:'NL',
  proc:["Remove all 2s–5s: 36-card deck","Shuffle, cut; antes (and/or button blind)","Pitch 2 cards each, starting left of button","Preflop betting","Burn, flop; betting","Burn, turn; betting","Burn, river; betting","Showdown: FLUSH beats FULL HOUSE; A-6-7-8-9 is a straight","Rake, push, move button"],
- lessons:["36-card deck (6 through A). Flushes are harder than full houses, so a flush beats a full house.","The ace plays low in A-6-7-8-9 (the lowest straight).","Many rooms also rank trips over straights — this trainer uses the common Triton rule: flush > full house, straight > trips (configurable versions vary).","Equities run close; open-ended draws are more frequent."],
+ lessons:["36-card deck (6 through A). Flushes are harder than full houses, so a flush beats a full house.","The ace plays low in A-6-7-8-9 (the lowest straight).","Rule sets differ: Triton ranks three of a kind ABOVE a straight. This trainer uses the other common rule — flush > full house, straight > trips — so check your room's posted rules.","Equities run close; open-ended draws are more frequent."],
  quiz:[["In Short Deck, which wins: flush or full house?",["Full house","Flush","Tie","Depends on suit"],1,"Flush beats full house with only 36 cards."],
   ["Lowest straight in Short Deck?",["A-2-3-4-5","6-7-8-9-T","A-6-7-8-9","5-6-7-8-9"],2,"A-6-7-8-9."]]},
 horse:{name:"Mixed / HORSE",short:"HORSE",kind:'mixed',hole:0,board:false,bet:'FL',

@@ -13,7 +13,7 @@ const cards=a=>a.map(card).join('');
 const money=n=>'$'+n.toLocaleString();
 function result(ok,msg,ex){return `<div class="panel"><div class="${ok?'ok':'no'}">${ok?'✔ Correct!':'✘ Not quite.'} ${msg||''}</div>${ex?`<div class="explain">${ex}</div>`:''}<button onclick="D.next()">Next ▶</button> <button class="ghost" onclick="goBack()">Back</button></div>`}
 let D={};function goBack(){const b=D.back;if(typeof b==='function')b();else go(b||'home')}
-function go(v,arg){window.scrollTo(0,0);D={};if(speechSynthesis)try{speechSynthesis.cancel()}catch(e){};(VIEWS[v]||VIEWS.home)(arg);location.hash=v+(arg?':'+arg:'')}
+function go(v,arg){window.scrollTo(0,0);D={};try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){};if(!VIEWS[v])v='home';try{VIEWS[v](arg)}catch(e){console.error(e);v='home';arg=undefined;VIEWS.home()}const h=v+(arg?':'+arg:'');window.__lastHash=h;if(location.hash.slice(1)!==h)location.hash=h}
 function tiles(list){return `<div class="grid">${list.map(([t,sub,on,id])=>`<button class="tile ${id&&S.prog[id]&&S.prog[id].r?'done':''}" onclick="${on}">${t}<small>${sub||''}${id&&S.prog[id]?` · ${S.prog[id].r}/${S.prog[id].t}`:''}</small></button>`).join('')}</div>`}
 // table drawing
 function tableHTML(n,{btn=-1,labels=[],sel=[],onclick='',board=''}={}){let h='<div class="table">';for(let i=0;i<n;i++){const a=Math.PI/2+i*2*Math.PI/n;const x=50+44*Math.cos(a),y=50+42*Math.sin(a);
@@ -22,6 +22,7 @@ function tableHTML(n,{btn=-1,labels=[],sel=[],onclick='',board=''}={}){let h='<d
 const VIEWS={};
 VIEWS.home=()=>{say('Welcome to Poker Dealer Trainer. Choose Dealer mode to learn the box, Player mode to learn the game. Practice chips only.');
  app.innerHTML=`<h2>Learn poker from both sides of the table</h2>
+ <button class="hero" onclick="go('live')">🎰 Play Live vs Bots<small>Real table: cards on the felt, chips, pot, bots acting in turn — Hold'em, Omaha, Stud &amp; more</small></button>
  ${tiles([['🃏 Dealer Mode','Deal, burn, blinds, action, side pots, rake, cash-out',"go('dealer')"],['🎯 Player Mode','Rankings, positions, odds, strategy, play vs AI',"go('player')"],['📝 Quizzes','Every game, scored',"go('quizzes')"],['📋 Cheat Sheet','Rankings, positions, rake formula, checklist',"go('cheat')"],['⚙️ Settings','Rake % / cap / no flop no drop',"go('settings')"],['📈 Progress',`Streak ${S.streak} · best ${S.best}`,"go('progress')"]])}
  <div class="panel"><b>Current rake:</b> ${S.cfg.pct}% ${S.cfg.capOn?'capped at '+money(S.cfg.cap):'(no cap)'} · No flop, no drop: ${S.cfg.nfnd?'ON':'OFF'}<br><small>Rounding: rake is always rounded DOWN to the whole dollar (floor).</small></div>`};
 VIEWS.dealer=()=>{say('Dealer mode. Pick a game. Each game has its own deal procedure, showdown reading and rake drills.');
@@ -120,30 +121,29 @@ function buildRakeHand(k){let G=dealGame(k,rnd(2,4));const kk=G.k,g=GAMES[kk],n=
  let allin=g.board&&!early&&n>2&&Math.random()<.4;
  if(!allin){const top=Math.max(...players.map(p=>p.put));players.forEach((p,i)=>{if(i<2)p.put=top})}
  if(early){players.forEach((p,i)=>{if(i>0){p.folded=true;p.put=Math.max(1,Math.floor(p.put/3))}});players[0].put=Math.max(...players.slice(1).map(p=>p.put))}
- else players.forEach((p,i)=>{if(i>=2&&!allin&&Math.random()<.5)p.folded=true,p.put=Math.max(1,Math.floor(p.put/3))});
+ else{const top=Math.max(...players.map(p=>p.put));players.forEach((p,i)=>{if(i>=2&&!allin){if(Math.random()<.5){p.folded=true;p.put=Math.max(1,Math.min(top,Math.floor(p.put/3)))}else p.put=top}})}
  const pot=players.reduce((a,p)=>a+p.put,0);const reached=!early; // flop (or 4th street/draw) reached
- const cfg=S.cfg,rk=P.rake(pot,cfg,reached);const pots=P.sidePots(players);
+ const cfg=S.cfg;const btn=rnd(0,n-1);let ret=null;{const o=[...players].sort((a,b)=>b.put-a.put);const sec=o[1]?o[1].put:0;if(o[0].put>sec){ret={id:o[0].id,amt:o[0].put-sec};o[0].put=sec}}const pots=P.sidePots(players);
  // uncalled bet: if the single top contributor alone, return excess
- const live=players.filter(p=>!p.folded);let ret=null;
- if(pots.length&&pots[pots.length-1].eligible.length===1&&live.length>1){const lp=pots.pop();ret={id:lp.eligible[0],amt:lp.amount}}
+ 
  const totalPot=pots.reduce((a,p)=>a+p.amount,0);const rk2=P.rake(totalPot,cfg,reached);
  const ev=G.hands.map(h=>evalHand(kk,h,G.board));const pay=Array(n).fill(0);let ex=`Total pot (called chips) = ${money(totalPot)}${ret?` (uncalled ${money(ret.amt)} returned to P${ret.id+1})`:''}\nRake: ${rk2.why}${cfg.capOn?` (cap ${money(cfg.cap)})`:''}\nRake comes out of the main pot first.\n`;
  let rem=rk2.rake;pots.forEach((pt,pi)=>{let amt=pt.amount;const take=Math.min(rem,amt);amt-=take;rem-=take;
   const W=pt.eligible.length===1?{hi:pt.eligible,lo:isLowOnly(kk)?pt.eligible:[]}:winners(kk,ev,pt.eligible);
   const nm=pi?`Side pot ${pi}`:'Main pot';ex+=`\n${nm}: ${money(pt.amount)}${take?` − rake ${money(take)}`:''} = ${money(amt)}  (eligible ${pt.eligible.map(x=>'P'+(x+1)).join(',')})\n`;
-  const give=(arr,a,label)=>{const sh=P.split(a,arr.length);arr.forEach((w,j)=>pay[w]+=sh[j]);ex+=`  ${label}: ${arr.map((w,j)=>`P${w+1} ${money(sh[j])}`).join(', ')}${arr.length>1?` (split; odd chip → first left of button)`:''}\n`};
+  const give=(arr,a,label)=>{arr=[...arr].sort((x,y)=>((x-btn-1+n)%n)-((y-btn-1+n)%n));const sh=P.split(a,arr.length);arr.forEach((w,j)=>pay[w]+=sh[j]);ex+=`  ${label}: ${arr.map((w,j)=>`P${w+1} ${money(sh[j])}`).join(', ')}${arr.length>1?` (split; odd chip → first left of button)`:''}\n`};
   if(isLowOnly(kk))give(W.lo,amt,'Low wins');
   else if(isSplitGame(kk)&&W.lo&&W.lo.length){const hi=Math.ceil(amt/2),lo=amt-hi;ex+=`  Split hi/lo: high half ${money(hi)}, low half ${money(lo)} (odd chip to HIGH)\n`;give(W.hi,hi,'High');give(W.lo,lo,'Low')}
   else give(W.hi,amt,isSplitGame(kk)?'No low — high scoops':'Winner')});
  if(ret){pay[ret.id]+=ret.amt}
  ex+=`\nCheck: payouts ${money(pay.reduce((a,b)=>a+b,0)-(ret?ret.amt:0))} + rake ${money(rk2.rake)} = ${money(totalPot)} ✔`;
- return{G,kk,players,pots,rk:rk2,pay,ex,reached,ret,ev}}
+ return{G,kk,players,pots,rk:rk2,pay,ex,reached,ret,ev,btn}}
 VIEWS.rake=k=>{const H=buildRakeHand(k),g=GAMES[H.kk];D.next=()=>go('rake',k);D.back=()=>go('dgame',k);
  const stage=g.board?(H.reached?'Hand went to showdown (flop seen).':'Everyone folded PREFLOP — no flop.'):(H.reached?'Hand went to showdown.':'Everyone folded on the first round (equivalent of no flop).');
  app.innerHTML=`<h2>${GAMES[k].name}: rake & payout</h2>${k==='horse'?`<p class="pill">This hand: ${g.name}</p>`:''}
  <div class="panel">Rake: <b>${S.cfg.pct}%</b>, floor to $1 ${S.cfg.capOn?`, cap ${money(S.cfg.cap)}`:'(no cap)'}, no-flop-no-drop ${S.cfg.nfnd?'ON':'OFF'}<br>${stage}</div>
  ${H.G.board.length&&H.reached?`<div class="panel">Board: ${cards(H.G.board)}</div>`:''}
- ${H.players.map((p,i)=>`<div class="panel">P${i+1} put in ${money(p.put)} ${p.folded?'<i>(folded)</i>':''}${!p.folded&&H.reached?'<br>'+cards(H.G.hands[i])+'<br><small>'+handLine(H.kk,H.ev[i])+'</small>':''}<br><label>Payout to P${i+1}: $<input id="p${i}" type="number" inputmode="numeric" value="${p.folded?0:''}"></label></div>`).join('')}
+ <div class="panel">Button: <b>P${H.btn+1}</b> (odd chips go to the first winner left of the button).${H.ret?` Uncalled ${money(H.ret.amt)} goes back to P${H.ret.id+1} — include it in their payout.`:''}</div>${H.players.map((p,i)=>`<div class="panel">P${i+1} put in ${money(p.put+(H.ret&&H.ret.id===i?H.ret.amt:0))} ${p.folded?'<i>(folded)</i>':''}${!p.folded&&H.reached?'<br>'+cards(H.G.hands[i])+'<br><small>'+handLine(H.kk,H.ev[i])+'</small>':''}<br><label>Payout to P${i+1}: $<input id="p${i}" type="number" inputmode="numeric" value="${p.folded?0:''}"></label></div>`).join('')}
  <div class="panel"><label>Rake: $<input id="rk" type="number" inputmode="numeric"></label><button onclick="D.check()">Check</button></div><div id="fb"></div>`;
  D.check=()=>{let ok=+$('#rk').value===H.rk.rake;H.pay.forEach((v,i)=>{if(+$('#p'+i).value!==v)ok=false});score('rake_'+k,ok);score('rake_all',ok);
   $('#fb').innerHTML=result(ok,'',H.ex);say(ok?'Rake and payouts correct.':'Here is the exact math, step by step.')};
@@ -162,8 +162,8 @@ VIEWS.colorup=()=>{const i=rnd(0,4),lo=CHIPS[i],hi=CHIPS[i+1],ratio=hi[0]/lo[0];
  D.check=()=>{const ok=+$('#a').value===a1&&+$('#b').value===a2;score('colorup',ok);$('#fb').innerHTML=result(ok,'',ex);say(ok?'Correct.':'See the math.')};say('Convert value, then divide by the bigger chip.')};
 // ===== player mode =====
 VIEWS.player=()=>{say('Player mode. Learn rankings, positions, odds, and practice against AI with play chips.');
- app.innerHTML=`<h2>Player Mode</h2>${tiles([['🏆 Hand rankings','Learn + quiz',"go('rankings')",'rankings'],['🪑 Positions','BTN, SB, BB, UTG…',"go('positions')",'positions'],['🎲 Outs & pot odds','Calculator + drills',"go('odds')",'odds'],['🧠 Strategy tips','Common spots',"go('strategy')"],['🤖 Play vs AI',`Hold'em / PLO / O8 · ${money(S.chips)} play chips`,"go('playpick')"]])}<h3>Lessons by game</h3>${tiles(Object.entries(GAMES).map(([k,g])=>[g.name,'Lessons + quiz',`go('player_game','${k}')`,'quiz_'+k]))}`};
-VIEWS.player_game=k=>{const g=GAMES[k];say(g.lessons[0]);app.innerHTML=`<h2>${g.name} — how to play</h2><div class="panel"><ol>${g.lessons.map(l=>`<li style="margin:6px 0">${l} <button class="ghost" style="padding:2px 8px" onclick='say(${JSON.stringify(l)})'>🔈</button></li>`).join('')}</ol></div>
+ app.innerHTML=`<h2>Player Mode</h2>${tiles([['🏆 Hand rankings','Learn + quiz',"go('rankings')",'rankings'],['🪑 Positions','BTN, SB, BB, UTG…',"go('positions')",'positions'],['🎲 Outs & pot odds','Calculator + drills',"go('odds')",'odds'],['🧠 Strategy tips','Common spots',"go('strategy')"],['🎰 Play Live vs Bots',`7 games · ${money(S.chips)} practice chips`,"go('live')"]])}<h3>Lessons by game</h3>${tiles(Object.entries(GAMES).map(([k,g])=>[g.name,'Lessons + quiz',`go('player_game','${k}')`,'quiz_'+k]))}`};
+VIEWS.player_game=k=>{const g=GAMES[k];D.say=i=>say(g.lessons[i]);say(g.lessons[0]);app.innerHTML=`<h2>${g.name} — how to play</h2><div class="panel"><ol>${g.lessons.map((l,i)=>`<li style="margin:6px 0">${l} <button class="ghost" style="padding:2px 8px" onclick="D.say(${i})">🔈</button></li>`).join('')}</ol></div>
  <button onclick="go('quiz','${k}')">Take the ${g.short} quiz</button><button class="alt" onclick="go('showdown','${k}')">Which hand wins?</button><button class="ghost" onclick="go('dgame','${k}')">Dealer drills</button>`};
 VIEWS.quizzes=()=>{say('Pick a quiz. Scores are saved on this device.');app.innerHTML=`<h2>Quizzes</h2>${tiles([['Hand rankings','',"go('rankings')",'rankings'],['Positions','',"go('positions')",'positions'],['Outs & odds','',"go('odds')",'odds'],...Object.entries(GAMES).map(([k,g])=>[g.name,'Rules quiz',`go('quiz','${k}')`,'quiz_'+k]),['Mixed: all games','Random from every game',"go('quiz','all')",'quiz_all']])}`};
 VIEWS.quiz=k=>{let pool=k==='all'?Object.values(GAMES).flatMap(g=>g.quiz):GAMES[k].quiz;const q=pick(pool);const order=P.shuffle(q[1].map((_,i)=>i));D.next=()=>go('quiz',k);D.back='quizzes';
@@ -211,57 +211,3 @@ VIEWS.settings=()=>{say('Set rake percent, optional cap, and no flop no drop.');
  D.s=()=>{c.pct=Math.max(0,+$('#pct').value||0);c.capOn=$('#capOn').checked;c.cap=Math.max(0,+$('#cap').value||0);c.nfnd=$('#nfnd').checked;save();say(`Saved. Rake ${c.pct} percent${c.capOn?', cap '+c.cap+' dollars':''}.`)}};
 VIEWS.progress=()=>{const e=Object.entries(S.prog);const R=e.reduce((a,[,p])=>a+p.r,0),T=e.reduce((a,[,p])=>a+p.t,0);say(`You have ${R} correct out of ${T}. Current streak ${S.streak}.`);
  app.innerHTML=`<h2>Progress</h2><div class="panel">Accuracy: <b>${T?Math.round(R/T*100):0}%</b> (${R}/${T}) · Streak ${S.streak} · Best ${S.best} · Play chips ${money(S.chips)}</div><div class="panel"><table class="cs"><tr><th>Drill</th><th>Right</th><th>Tries</th><th>%</th></tr>${e.sort().map(([k,p])=>`<tr><td>${k}</td><td>${p.r}</td><td>${p.t}</td><td>${Math.round(p.r/p.t*100)}%</td></tr>`).join('')}</table></div>`};
-// ===== Play vs AI (Hold'em NL, PLO, Omaha Hi-Lo) =====
-VIEWS.playpick=()=>{say('Choose a game. Play chips only — rebuys are free.');app.innerHTML=`<h2>Play vs AI</h2><p>4-handed, blinds $1/$2, 200 chip stacks. Bots use simple equity-based logic.</p>${tiles([["Texas Hold'em","No-limit","go('play','holdem')"],['Pot-Limit Omaha','PL, exactly 2 hole cards',"go('play','plo')"],['Omaha Hi-Lo 8','PL split pot',"go('play','o8')"]])}`};
-function equity(k,hole,board,nOpp,sims=120){const g=GAMES[k];let w=0;const known=new Set([...hole,...board].map(P.str));const base=P.deck().filter(c=>!known.has(P.str(c)));
- for(let s=0;s<sims;s++){const d=P.shuffle(base.slice());const bd=[...board,...d.splice(0,5-board.length)];const me=evalHand(k,hole,bd);let best=true,tie=0;
-  for(let o=0;o<nOpp;o++){const oh=d.splice(0,g.hole),oe=evalHand(k,oh,bd);const c=P.cmp(me.hi.score,oe.hi.score);if(c<0){best=false;break}if(c===0)tie++}
-  let v=best?(tie?1/(tie+1):1):0;if(g.kind==='omaha8'&&me.lo)v=v*0.6+0.4*(me.lo.key[1]<=6?0.8:0.4);w+=v}return w/sims}
-VIEWS.play=k=>{const g=GAMES[k];const T={k,ps:[{n:'You',st:200,h:[],me:1},{n:'Ace Bot',st:200},{n:'Lucky Bot',st:200},{n:'Rock Bot',st:200}],btn:0,log:[]};D.T=T;D.back='playpick';
- T.ps.forEach(p=>{p.h=[];p.put=0;p.bet=0});newHand();
- function lg(t){T.log.unshift(t);if(T.log.length>40)T.log.pop()}
- function pot(){return T.ps.reduce((a,p)=>a+p.put,0)}
- function newHand(){T.ps.forEach(p=>{if(p.st<=0){p.st=200;lg(`${p.n} rebuys 200 play chips.`)}p.put=0;p.bet=0;p.f=false;p.ai=false;p.acted=false;p.h=[]});T.btn=(T.btn+1)%4;T.deck=P.shuffle(P.deck());T.board=[];T.street=0;T.done=false;T.res='';
-  for(let r=0;r<g.hole;r++)for(let i=1;i<=4;i++)T.ps[(T.btn+i)%4].h.push(T.deck.pop());
-  post((T.btn+1)%4,1);post((T.btn+2)%4,2);T.cur=2;T.minR=2;T.turn=(T.btn+3)%4;lg(`— New hand. Button: ${T.ps[T.btn].n}. Blinds 1/2.`);say(`New hand. You are ${posName(0)}. Action starts left of the big blind.`);loop()}
- function posName(i){return['BTN','SB','BB','UTG'][(i-T.btn+4)%4]}
- function post(i,a){const p=T.ps[i];a=Math.min(a,p.st);p.st-=a;p.bet+=a;p.put+=a;if(!p.st)p.ai=true}
- function live(){return T.ps.filter(p=>!p.f)}
- function canAct(p){return!p.f&&!p.ai}
- function maxTo(p){if(g.bet==='PL'){const call=T.cur-p.bet;return Math.min(p.bet+p.st,T.cur+pot()+call)}return p.bet+p.st}
- function act(i,a,amt){const p=T.ps[i];const call=T.cur-p.bet;p.acted=true;
-  if(a==='fold'){p.f=true;lg(`${p.n} folds.`)}
-  else if(a==='call'){if(call===0)lg(`${p.n} checks.`);else{const c=Math.min(call,p.st);post(i,c);lg(`${p.n} calls ${c}${p.ai?' (all-in)':''}.`)}}
-  else{amt=Math.max(Math.min(amt,maxTo(p)),Math.min(T.cur+T.minR,p.bet+p.st));const add=amt-p.bet;post(i,add);if(amt-T.cur>=T.minR)T.minR=amt-T.cur;const wasBet=T.cur===0;T.cur=Math.max(T.cur,p.bet);T.ps.forEach((q,j)=>{if(j!==i&&canAct(q))q.acted=false});lg(`${p.n} ${wasBet?'bets':'raises to'} ${p.bet}${p.ai?' (all-in)':''}.`)}
-  advance(i)}
- function advance(i){if(live().length===1)return finish();
-  for(let s=1;s<=4;s++){const j=(i+s)%4,q=T.ps[j];if(canAct(q)&&(!q.acted||q.bet<T.cur)){T.turn=j;return loop()}}
-  nextStreet()}
- function nextStreet(){T.ps.forEach(p=>{p.bet=0;p.acted=false});T.cur=0;T.minR=2;if(T.street===3)return finish();T.street++;T.deck.pop();// burn
-  const n=T.street===1?3:1;for(let x=0;x<n;x++)T.board.push(T.deck.pop());lg(`Burn, ${['','flop','turn','river'][T.street]}: ${T.board.map(P.str).join(' ')}`);
-  const actors=T.ps.filter(canAct);if(actors.length<=1&&live().length>1){return nextStreet()}
-  for(let s=1;s<=4;s++){const j=(T.btn+s)%4;if(canAct(T.ps[j])){T.turn=j;break}}loop()}
- function finish(){T.done=true;const pl=T.ps.map((p,i)=>({id:i,put:p.put,folded:p.f}));let pots=P.sidePots(pl);const L=live();
-  // return uncalled
-  if(pots.length&&pots[pots.length-1].eligible.length===1&&L.length>1){const lp=pots.pop();T.ps[lp.eligible[0]].st+=lp.amount;lg(`Uncalled ${lp.amount} returned to ${T.ps[lp.eligible[0]].n}.`)}
-  const tot=pots.reduce((a,p)=>a+p.amount,0),rk=P.rake(tot,S.cfg,T.street>0);let rem=rk.rake;
-  if(L.length>1&&T.board.length<5){while(T.board.length<5)T.board.push(T.deck.pop());}
-  const ev2=T.ps.map(p=>p.f?null:evalHand(k,p.h,T.board));let txt=`Pot ${tot}. Rake: ${rk.why}.\n`;
-  pots.forEach((pt,pi)=>{let a=pt.amount;const tk=Math.min(rem,a);a-=tk;rem-=tk;const W=pt.eligible.length===1?{hi:pt.eligible,lo:[]}:winners(k,ev2,pt.eligible);
-   const give=(arr,amt,lb)=>{const sh=P.split(amt,arr.length);arr.forEach((w,j)=>{T.ps[w].st+=sh[j];txt+=`${lb}: ${T.ps[w].n} +${sh[j]}${ev2[w]&&L.length>1?' ('+handLine(k,ev2[w])+')':''}\n`})};
-   if(g.kind==='omaha8'&&W.lo&&W.lo.length){give(W.hi,Math.ceil(a/2),(pi?'Side ':'')+'High');give(W.lo,Math.floor(a/2),(pi?'Side ':'')+'Low')}else give(W.hi,a,pi?`Side pot ${pi}`:'Main pot')});
-  T.res=txt;lg(txt.trim());S.chips=T.ps[0].st;save();say(txt.split('\n').slice(1).join('. '));render()}
- function loop(){render();const p=T.ps[T.turn];if(T.done)return;if(!p.me)setTimeout(()=>bot(T.turn),450);else{const call=T.cur-p.bet;say(`Action is on you. ${call?call+' to call':'You can check'}. Pot ${pot()}.`)}}
- function bot(i){const p=T.ps[i],call=T.cur-p.bet,P0=pot();const opp=live().length-1;const e=equity(k,p.h,T.board,opp,T.board.length?100:60)+(Math.random()-.5)*.12;const need=call/(P0+call||1);
-  const big=e>(opp>1?0.55:0.68),mx=maxTo(p);
-  if(call===0){if(e>0.5&&Math.random()<.7)act(i,'raise',Math.min(mx,Math.max(T.minR,Math.round(P0*0.6))));else act(i,'call')}
-  else if(big&&Math.random()<.6)act(i,'raise',Math.min(mx,T.cur+Math.max(T.minR,Math.round((P0+call)*0.75))));
-  else if(e>=need+0.03||(call<=2&&T.street===0&&e>0.15))act(i,'call');else act(i,'fold')}
- function render(){const me=T.ps[0],call=T.cur-me.bet,my=T.turn===0&&!T.done,mx=maxTo(me),mn=Math.min(T.cur+T.minR,me.bet+me.st);const show=T.done&&live().length>1;
-  app.innerHTML=`<h2>${g.name} vs AI</h2><div class="panel">Board: ${T.board.length?cards(T.board):'<i>preflop</i>'} &nbsp; <b>Pot ${pot()}</b>${T.cur?` · to call ${call}`:''}</div>
-  ${T.ps.map((p,i)=>`<div class="panel" style="${T.turn===i&&!T.done?'border-color:#6fd39a':''}"><b>${p.n}</b> <span class="pill">${posName(i)}</span> stack ${p.st} ${p.bet?'· bet '+p.bet:''} ${p.f?'<i>folded</i>':''}${p.ai?' <b>ALL-IN</b>':''}<br>${p.me||show&&!p.f?cards(p.h):p.h.map(()=>card(null)).join('')}</div>`).join('')}
-  ${my?`<div class="panel"><button class="bad" onclick="D.A('fold')">Fold</button><button class="alt" onclick="D.A('call')">${call?'Call '+Math.min(call,me.st):'Check'}</button>${me.st>call?`<br><label>${T.cur?'Raise to':'Bet'} <input id="ra" type="number" value="${Math.min(mx,mn)}" min="${mn}" max="${mx}"></label><button onclick="D.A('raise')">${T.cur?'Raise':'Bet'}</button><small>${g.bet==='PL'?'Pot-limit max: '+mx:'Max: '+mx}</small>`:''}<br><small>Tip: you need ${call?Math.round(call/(pot()+call)*100):0}% equity to call.</small></div>`:''}
-  ${T.done?`<div class="panel"><div class="explain">${T.res}</div><button onclick="D.N()">Next hand ▶</button></div>`:''}<div class="log">${T.log.join('<br>')}</div>`}
- D.A=a=>{if(a==='raise')act(0,'raise',+$('#ra').value||0);else act(0,a)};D.N=()=>newHand();D.next=D.N};
-// ===== boot =====
-(function(){const h=location.hash.slice(1);if(h){const [v,a]=h.split(':');if(VIEWS[v]&&v!=='play'){go(v,a);return}}go('home')})();
