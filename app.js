@@ -5,9 +5,8 @@ const save=()=>localStorage.setItem(LS,JSON.stringify(S));
 const $=s=>document.querySelector(s),app=$('#app');
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 function say(t){$('#tutorText').innerHTML=t;if(S.voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/♠/g,' spades').replace(/♥/g,' hearts').replace(/♦/g,' diamonds').replace(/♣/g,' clubs'));u.rate=1.02;speechSynthesis.speak(u)}}
-function paintVoice(){const b=$('#voiceBtn');b.classList.toggle('on',!!S.voice);b.setAttribute('aria-pressed',S.voice?'true':'false');b.setAttribute('aria-label',S.voice?'Mute tutor voice':'Unmute tutor voice')}
-$('#voiceBtn').onclick=()=>{S.voice=!S.voice;save();paintVoice();say(S.voice?'Tutor voice on.':'Tutor voice muted.')};
-paintVoice();$('#homeBtn').onclick=()=>go('home');
+$('#voiceBtn').onclick=()=>{S.voice=!S.voice;save();$('#voiceBtn').textContent=S.voice?'🔊':'🔇';say(S.voice?'Tutor voice on.':'Tutor voice muted.')};
+$('#voiceBtn').textContent=S.voice?'🔊':'🔇';$('#homeBtn').onclick=()=>go('home');
 function score(id,ok){const p=S.prog[id]||(S.prog[id]={r:0,t:0});p.t++;if(ok){p.r++;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;save()}
 const card=c=>c?`<span class="card ${'hd'.includes(c.s)?'r':''}">${P.rn(c.r)}<span>${P.SYM[c.s]}</span></span>`:'<span class="card back">?</span>';
 const cards=a=>a.map(card).join('');
@@ -23,20 +22,19 @@ function tableHTML(n,{btn=-1,labels=[],sel=[],onclick='',board=''}={}){let h='<d
 const VIEWS={};
 VIEWS.home=()=>{say('Welcome to Poker Dealer Trainer. Choose Dealer mode to learn the box, Player mode to learn the game. Practice chips only.');
  app.innerHTML=`<h2>Learn poker from both sides of the table</h2>
- <button class="hero" onclick="go('live')">Play Live vs Bots<small>Real table: cards on the felt, chips, pot, bots acting in turn — Hold'em, Omaha, Stud &amp; more</small></button>
- <div class="mode-row"><button class="tile mode" onclick="go('dealer')">Dealer Mode<small>Deal, burn, blinds, action, side pots, rake, cash-out</small></button><button class="tile mode" onclick="go('player')">Player Mode<small>Rankings, positions, odds, strategy, play vs AI</small></button></div>
- ${tiles([['Quizzes','Every game, scored',"go('quizzes')"],['Cheat Sheet','Rankings, positions, rake formula, checklist',"go('cheat')"],['Settings','Rake % / cap / no flop no drop',"go('settings')"],['Progress',`Streak ${S.streak} · best ${S.best}`,"go('progress')"]])}
+ <button class="hero" onclick="go('live')">🎰 Play Live vs Bots<small>Real table: cards on the felt, chips, pot, bots acting in turn — Hold'em, Omaha, Stud &amp; more</small></button>
+ ${tiles([['🃏 Dealer Mode','Deal, burn, blinds, action, side pots, rake, cash-out',"go('dealer')"],['🎯 Player Mode','Rankings, positions, odds, strategy, play vs AI',"go('player')"],['📝 Quizzes','Every game, scored',"go('quizzes')"],['📋 Cheat Sheet','Rankings, positions, rake formula, checklist',"go('cheat')"],['⚙️ Settings','Rake % / cap / no flop no drop',"go('settings')"],['📈 Progress',`Streak ${S.streak} · best ${S.best}`,"go('progress')"]])}
  <div class="panel"><b>Current rake:</b> ${S.cfg.pct}% ${S.cfg.capOn?'capped at '+money(S.cfg.cap):'(no cap)'} · No flop, no drop: ${S.cfg.nfnd?'ON':'OFF'}<br><small>Rounding: rake is always rounded DOWN to the whole dollar (floor).</small></div>`};
 VIEWS.dealer=()=>{say('Dealer mode. Pick a game. Each game has its own deal procedure, showdown reading and rake drills.');
  app.innerHTML=`<h2>Dealer Mode — pick a game</h2>${tiles(Object.entries(GAMES).map(([k,g])=>[g.name,g.short,`go('dgame','${k}')`]))}
- <h3>Universal drills</h3>${tiles([['Cash-out','Count chip stacks to cash',"go('cashout')",'cashout'],['Color-up','Change chips up/down',"go('colorup')",'colorup']])}`};
+ <h3>Universal drills</h3>${tiles([['💵 Cash-out','Count chip stacks to cash',"go('cashout')",'cashout'],['🎨 Color-up','Change chips up/down',"go('colorup')",'colorup']])}`};
 VIEWS.dgame=k=>{const g=GAMES[k];say(`${g.name} dealer drills. Start with the procedure, then work up to rake and payouts.`);
- const L=[['Deal procedure','Put the steps in order',`go('proc','${k}')`,'proc_'+k]];
- if(k==='holdem'||k==='short')L.push(['Pitch order','Who gets cards first',`go('pitch','${k}')`,'pitch'],['Button & blinds','SB/BB placement and rotation',`go('blinds')`,'blinds'],['Calling the action','Who acts next',`go('action')`,'action']);
- if(g.board)L.push(['Side pots','Multiple all-ins',`go('sidepot')`,'sidepot']);
- if(g.bet==='PL')L.push(['Pot-limit math','Max raise = pot',`go('plmath')`,'plmath']);
- if(g.ante)L.push(['Bring-in','Who posts the bring-in',`go('bringin','${k}')`,'bringin_'+k]);
- L.push(['Read the winner','Best hand at showdown',`go('showdown','${k}')`,'show_'+k],['Rake & payout','Calculate rake and push the pot',`go('rake','${k}')`,'rake_'+k]);
+ const L=[['📜 Deal procedure','Put the steps in order',`go('proc','${k}')`,'proc_'+k]];
+ if(k==='holdem'||k==='short')L.push(['👉 Pitch order','Who gets cards first',`go('pitch','${k}')`,'pitch'],['🔘 Button & blinds','SB/BB placement and rotation',`go('blinds')`,'blinds'],['📣 Calling the action','Who acts next',`go('action')`,'action']);
+ if(g.board)L.push(['🧱 Side pots','Multiple all-ins',`go('sidepot')`,'sidepot']);
+ if(g.bet==='PL')L.push(['📐 Pot-limit math','Max raise = pot',`go('plmath')`,'plmath']);
+ if(g.ante)L.push(['⬇️ Bring-in','Who posts the bring-in',`go('bringin','${k}')`,'bringin_'+k]);
+ L.push(['👁️ Read the winner','Best hand at showdown',`go('showdown','${k}')`,'show_'+k],['💰 Rake & payout','Calculate rake and push the pot',`go('rake','${k}')`,'rake_'+k]);
  app.innerHTML=`<h2>${g.name} — Dealer</h2>${tiles(L)}<button class="ghost" onclick="go('player_game','${k}')">Player lessons for ${g.short} ▶</button>`};
 // --- procedure ordering
 VIEWS.proc=k=>{const g=GAMES[k];D.back=()=>go('dgame',k);const steps=g.proc;let pool=P.shuffle(steps.map((s,i)=>i)),done=[];
@@ -164,8 +162,8 @@ VIEWS.colorup=()=>{const i=rnd(0,4),lo=CHIPS[i],hi=CHIPS[i+1],ratio=hi[0]/lo[0];
  D.check=()=>{const ok=+$('#a').value===a1&&+$('#b').value===a2;score('colorup',ok);$('#fb').innerHTML=result(ok,'',ex);say(ok?'Correct.':'See the math.')};say('Convert value, then divide by the bigger chip.')};
 // ===== player mode =====
 VIEWS.player=()=>{say('Player mode. Learn rankings, positions, odds, and practice against AI with play chips.');
- app.innerHTML=`<h2>Player Mode</h2>${tiles([['Hand rankings','Learn + quiz',"go('rankings')",'rankings'],['Positions','BTN, SB, BB, UTG…',"go('positions')",'positions'],['Outs & pot odds','Calculator + drills',"go('odds')",'odds'],['Strategy tips','Common spots',"go('strategy')"],['Play Live vs Bots',`7 games · ${money(S.chips)} practice chips`,"go('live')"]])}<h3>Lessons by game</h3>${tiles(Object.entries(GAMES).map(([k,g])=>[g.name,'Lessons + quiz',`go('player_game','${k}')`,'quiz_'+k]))}`};
-VIEWS.player_game=k=>{const g=GAMES[k];D.say=i=>say(g.lessons[i]);say(g.lessons[0]);app.innerHTML=`<h2>${g.name} — how to play</h2><div class="panel"><ol>${g.lessons.map((l,i)=>`<li style="margin:6px 0">${l} <button class="ghost sm" onclick="D.say(${i})" aria-label="Hear lesson ${i+1}">Hear</button></li>`).join('')}</ol></div>
+ app.innerHTML=`<h2>Player Mode</h2>${tiles([['🏆 Hand rankings','Learn + quiz',"go('rankings')",'rankings'],['🪑 Positions','BTN, SB, BB, UTG…',"go('positions')",'positions'],['🎲 Outs & pot odds','Calculator + drills',"go('odds')",'odds'],['🧠 Strategy tips','Common spots',"go('strategy')"],['🎰 Play Live vs Bots',`7 games · ${money(S.chips)} practice chips`,"go('live')"]])}<h3>Lessons by game</h3>${tiles(Object.entries(GAMES).map(([k,g])=>[g.name,'Lessons + quiz',`go('player_game','${k}')`,'quiz_'+k]))}`};
+VIEWS.player_game=k=>{const g=GAMES[k];D.say=i=>say(g.lessons[i]);say(g.lessons[0]);app.innerHTML=`<h2>${g.name} — how to play</h2><div class="panel"><ol>${g.lessons.map((l,i)=>`<li style="margin:6px 0">${l} <button class="ghost" style="padding:2px 8px" onclick="D.say(${i})">🔈</button></li>`).join('')}</ol></div>
  <button onclick="go('quiz','${k}')">Take the ${g.short} quiz</button><button class="alt" onclick="go('showdown','${k}')">Which hand wins?</button><button class="ghost" onclick="go('dgame','${k}')">Dealer drills</button>`};
 VIEWS.quizzes=()=>{say('Pick a quiz. Scores are saved on this device.');app.innerHTML=`<h2>Quizzes</h2>${tiles([['Hand rankings','',"go('rankings')",'rankings'],['Positions','',"go('positions')",'positions'],['Outs & odds','',"go('odds')",'odds'],...Object.entries(GAMES).map(([k,g])=>[g.name,'Rules quiz',`go('quiz','${k}')`,'quiz_'+k]),['Mixed: all games','Random from every game',"go('quiz','all')",'quiz_all']])}`};
 VIEWS.quiz=k=>{let pool=k==='all'?Object.values(GAMES).flatMap(g=>g.quiz):GAMES[k].quiz;const q=pick(pool);const order=P.shuffle(q[1].map((_,i)=>i));D.next=()=>go('quiz',k);D.back='quizzes';

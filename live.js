@@ -1,7 +1,7 @@
 // ===== Live table vs bots (practice chips only) =====
 // Hold'em NL, Short Deck NL, PLO, Omaha Hi-Lo (PL); 7-Card Stud, Stud Hi-Lo, Razz (fixed limit).
 const LIVE_GAMES={holdem:{fam:'flop',bet:'NL'},plo:{fam:'flop',bet:'PL'},o8:{fam:'flop',bet:'PL'},short:{fam:'flop',bet:'NL'},stud:{fam:'stud',bet:'FL'},stud8:{fam:'stud',bet:'FL'},razz:{fam:'stud',bet:'FL'}};
-const LIVE_BOTS=[{n:'Ace',av:'A',t:0,ag:.55},{n:'Rocky',av:'R',t:.12,ag:.3},{n:'Lucky',av:'L',t:-.1,ag:.45},{n:'Maven',av:'M',t:.05,ag:.6},{n:'Dutch',av:'D',t:-.04,ag:.75}];
+const LIVE_BOTS=[{n:'Ace',av:'🦊',t:0,ag:.55},{n:'Rocky',av:'🐻',t:.12,ag:.3},{n:'Lucky',av:'🐸',t:-.1,ag:.45},{n:'Maven',av:'🦉',t:.05,ag:.6},{n:'Dutch',av:'🐺',t:-.04,ag:.75}];
 const LSTK=200,SB=1,BB=2,ANTE=1,BRING=2,SMALLB=5,BIGB=10;
 const lsleep=ms=>new Promise(r=>setTimeout(r,window.__FAST?0:ms));
 S.live=Object.assign({game:'holdem',n:6,speed:1,peek:false,hints:true,quiz:false,watch:false},S.live||{});
@@ -11,7 +11,7 @@ function liveStart(){
  const C=S.live,k=LIVE_GAMES[C.game]?C.game:'holdem',G=GAMES[k],L=LIVE_GAMES[k],n=Math.max(4,Math.min(6,+C.n||6));
  if(!(S.chips>0))S.chips=LSTK;
  const T={k,G,L,n,ps:[],btn:-1,log:[],fresh:new Set(),betFresh:new Set(),rakeTotal:0,rebuys:0,hands:0,board:[],burn:0,turn:-1,thinking:-1,done:true,raiseVal:0,win:new Set()};
- T.ps.push({n:'You',av:'Y',me:1,st:S.chips});LIVE_BOTS.slice(0,n-1).forEach(b=>T.ps.push({n:b.n,av:b.av,bot:b,st:LSTK}));
+ T.ps.push({n:'You',av:'🧑',me:1,st:S.chips});LIVE_BOTS.slice(0,n-1).forEach(b=>T.ps.push({n:b.n,av:b.av,bot:b,st:LSTK}));
  T.ps.forEach(p=>Object.assign(p,{h:[],put:0,bet:0,f:true,ai:false,acted:false,shown:false,last:'',won:0}));
  T.start=T.ps.reduce((a,p)=>a+p.st,0);D.T=T;D.back='home';window.__LIVE=T;
  const alive=()=>D.T===T,sp=()=>+S.live.speed||1,stud=L.fam==='stud';
@@ -138,7 +138,7 @@ function liveStart(){
   const allin=call>=p.st;if(e>=need*(1+b.t)+(allin?.06:.01)||(pre&&call<=BB&&rel>.75-b.t)||(L.bet==='FL'&&call<=SMALLB&&rel>.8-b.t))return{a:'call'};
   if(cr&&R<b.ag*.04)return{a:'raise',amt:sz(.7)};return{a:'fold'}}
  // ---------- view ----------
- const geo=i=>{const a=(90+i*360/n)*Math.PI/180;return{x:50+41*Math.cos(a),y:50+36*Math.sin(a),bx:50+26*Math.cos(a),by:50+24*Math.sin(a)}};
+ const geo=i=>{const a=(90+i*360/n)*Math.PI/180;return{x:50+45*Math.cos(a),y:50+43*Math.sin(a),bx:50+27*Math.cos(a),by:50+25*Math.sin(a)}};
  const DECK={x:50,y:31},POT={x:50,y:64};
  function lcard(c,{size='',down=false,dx=0,dy=0}={}){const fr=c&&T.fresh.has(c);const st=fr?` style="--dx:${dx}px;--dy:${dy}px"`:'';const w=c&&T.win.has(c)?' win':'';
   if(!c||down)return`<span class="lc back ${size}${fr?' deal':''}${c&&c.up===false&&false?'':''}"${st}></span>`;
@@ -165,9 +165,9 @@ function liveStart(){
   else if(!T.done&&T.turn>=0){const p=T.ps[T.turn];ctrl=`<div class="lact wait">${T.thinking>=0?`${p.av} ${p.n} is thinking…`:'Dealing…'}</div>`}
   else if(!T.done)ctrl=`<div class="lact wait">Dealing…</div>`;
   let res='';if(T.done&&T.res){
-   if(T.quizState==='ask')res=`<div class="panel ldeal"><b>Dealer check</b> — total pot $${T.res.tot}, rake ${S.cfg.pct}%${S.cfg.capOn?' cap $'+S.cfg.cap:''}.<br><label>Rake: $<input id="lqr" type="number" inputmode="numeric"></label><button onclick="D.Q()">Reveal & check</button></div>`;
-   else res=`<div class="panel ldeal">${T.quizState?`<div class="${T.quizState==='ok'?'ok':'no'}">${T.quizState==='ok'?'✔ Rake correct!':'✘ Rake was $'+T.res.rk}</div>`:''}<div class="explain">${T.res.ex}</div>${T.balanced===false?'<div class="no">Chip check failed — please report.</div>':''}<button onclick="D.N()">Next hand ▶</button></div>`}
-  else if(T.hands===0)res=`<div class="panel ldeal"><button onclick="D.N()">Deal first hand ▶</button></div>`;
+   if(T.quizState==='ask')res=`<div class="panel"><b>Dealer check</b> — total pot $${T.res.tot}, rake ${S.cfg.pct}%${S.cfg.capOn?' cap $'+S.cfg.cap:''}.<br><label>Rake: $<input id="lqr" type="number" inputmode="numeric"></label><button onclick="D.Q()">Reveal & check</button></div>`;
+   else res=`<div class="panel">${T.quizState?`<div class="${T.quizState==='ok'?'ok':'no'}">${T.quizState==='ok'?'✔ Rake correct!':'✘ Rake was $'+T.res.rk}</div>`:''}<div class="explain">${T.res.ex}</div>${T.balanced===false?'<div class="no">Chip check failed — please report.</div>':''}<button onclick="D.N()">Next hand ▶</button></div>`}
+  else if(T.hands===0)res=`<div class="panel"><button onclick="D.N()">Deal first hand ▶</button></div>`;
   app.innerHTML=`<div class="lhead"><select id="lg" onchange="D.G(this.value)">${Object.keys(LIVE_GAMES).map(x=>`<option value="${x}" ${x===k?'selected':''}>${GAMES[x].name}${LIVE_GAMES[x].bet==='NL'?' (NL)':LIVE_GAMES[x].bet==='PL'?' (PL)':' (Limit)'}</option>`).join('')}</select>
    <select onchange="D.SET('n',+this.value)">${[4,5,6].map(x=>`<option value="${x}" ${x===n?'selected':''}>${x} seats (${x-1} bots)</option>`).join('')}</select>
    <select onchange="D.SET('speed',+this.value)">${[[1.7,'Slow'],[1,'Normal'],[.5,'Fast']].map(([v,t])=>`<option value="${v}" ${+S.live.speed===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -177,10 +177,10 @@ function liveStart(){
    <div class="lboard">${board}</div>
    <div class="lpot" style="left:${POT.x}%;top:${POT.y}%">${pv?chipStack(pv)+`<b>Pot ${money(pv)}</b>`:''}${pot()>pv&&!T.done?`<small>total ${money(pot())}</small>`:''}</div>
    ${bets}${seats}</div></div>
-  <div class="ldock"><div class="lme">${myCards?`<div class="lhand${me.f?' folded':''}">${myCards}</div>`:''}<div class="lmeinfo">${me.f&&!T.done?'You folded — watch the hand play out.':hn?'You: <b>'+hn+'</b>':''}</div></div>
-  ${ctrl}${res}</div>
+  <div class="lme">${myCards?`<div class="lhand${me.f?' folded':''}">${myCards}</div>`:''}<div class="lmeinfo">${me.f&&!T.done?'You folded — watch the hand play out.':hn?'You: <b>'+hn+'</b>':''}</div></div>
+  ${ctrl}${res}
   <details class="llog"><summary>Hand history</summary><div class="log">${T.log.join('<br>')}</div></details>
-  <p class="bot-note">Bots: ${LIVE_BOTS.slice(0,n-1).map(b=>b.n+(b.t>.05?' (tight)':b.t<-.05?' (loose)':'')+(b.ag>.6?' aggressive':'')).join(' · ')}. Rake ${S.cfg.pct}% applies (Settings). Practice chips only — free rebuys.</p>`;
+  <p><small>Bots: ${LIVE_BOTS.slice(0,n-1).map(b=>b.av+' '+b.n+(b.t>.05?' (tight)':b.t<-.05?' (loose)':'')+(b.ag>.6?' aggressive':'')).join(' · ')}. Rake ${S.cfg.pct}% applies (Settings). Practice chips only — free rebuys.</small></p>`;
   T.fresh.clear();T.betFresh.clear();T.burnFresh=false}
  D.A=(a,amt)=>{if(T.resolve)T.resolve({a,amt:amt!=null?amt:T.raiseVal})};
  D.R=v=>{T.raiseVal=+v;const b=document.getElementById('rbtn');if(b)b.textContent=(T.cur?'Raise to ':'Bet ')+v;const s=document.getElementById('rsl');if(s&&s.value!=v)s.value=v};
